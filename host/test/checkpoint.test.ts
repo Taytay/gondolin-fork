@@ -20,7 +20,17 @@ test.after(() => {
 test(
   "disk checkpoints can be resumed (qcow2 backing)",
   { skip: skipVmTests, timeout: timeoutMs },
-  async () => {
+  async (t) => {
+    const assets = await ensureGuestAssets();
+    const sourceDir = path.dirname(assets.kernelPath);
+    const sourceManifest = loadAssetManifest(sourceDir);
+    if (!sourceManifest?.buildId) {
+      (t as any).skip?.(
+        "guest assets have no manifest buildId; checkpointing is unsupported",
+      );
+      return;
+    }
+
     let base: VM | null = null;
     let checkpoint: any = null;
     let checkpointPath: string | null = null;
