@@ -231,6 +231,14 @@ function bashUsage() {
     "  --resume ID_OR_PATH             Resume from a snapshot ID or .qcow2 path",
   );
   console.log();
+  console.log("VM Options:");
+  console.log(
+    "  --memory SIZE                   VM memory (QEMU syntax: 2G, 4096M; default: 1G)",
+  );
+  console.log(
+    "  --cpus N                        VM CPU count (default: 2)",
+  );
+  console.log();
   console.log("VFS Options:");
   console.log(
     "  --mount-hostfs HOST:GUEST[:ro]  Mount host directory at guest path",
@@ -367,6 +375,14 @@ function execUsage() {
   console.log("Use -- to pass a command and its arguments directly.");
   console.log("Arguments apply to the most recent --cmd.");
   console.log();
+  console.log("VM Options (VM mode only):");
+  console.log(
+    "  --memory SIZE                   VM memory (QEMU syntax: 2G, 4096M; default: 1G)",
+  );
+  console.log(
+    "  --cpus N                        VM CPU count (default: 2)",
+  );
+  console.log();
   console.log("VFS Options (VM mode only):");
   console.log(
     "  --mount-hostfs HOST:GUEST[:ro]  Mount host directory at guest path",
@@ -468,6 +484,11 @@ type CommonOptions = {
   sshPort?: number;
   /** local ssh listen host (bash command only) */
   sshListen?: string;
+
+  /** vm memory size (qemu syntax, e.g. "2G", "4096M") */
+  memory?: string;
+  /** vm cpu count */
+  cpus?: number;
 };
 
 function parseMount(spec: string): MountSpec {
@@ -845,6 +866,13 @@ function buildVmOptions(common: CommonOptions) {
     vmOptions.allowWebSockets = false;
   }
 
+  if (common.memory) {
+    vmOptions.memory = common.memory;
+  }
+  if (common.cpus !== undefined) {
+    vmOptions.cpus = common.cpus;
+  }
+
   return vmOptions;
 }
 
@@ -964,6 +992,22 @@ function parseExecArgs(argv: string[]): ExecArgs {
       }
       case "--disable-websockets": {
         args.common.disableWebSockets = true;
+        return i;
+      }
+      case "--memory": {
+        const mem = optionArgs[++i];
+        if (!mem) fail("--memory requires an argument (e.g. 2G, 4096M)");
+        args.common.memory = mem;
+        return i;
+      }
+      case "--cpus": {
+        const raw = optionArgs[++i];
+        if (!raw) fail("--cpus requires an argument");
+        const cpus = Number(raw);
+        if (!Number.isInteger(cpus) || cpus < 1) {
+          fail("--cpus must be a positive integer");
+        }
+        args.common.cpus = cpus;
         return i;
       }
     }
@@ -1388,6 +1432,29 @@ function parseBashArgs(argv: string[]): BashArgs {
       }
       case "--disable-websockets": {
         args.disableWebSockets = true;
+        break;
+      }
+      case "--memory": {
+        const mem = argv[++i];
+        if (!mem) {
+          console.error("--memory requires an argument (e.g. 2G, 4096M)");
+          process.exit(1);
+        }
+        args.memory = mem;
+        break;
+      }
+      case "--cpus": {
+        const raw = argv[++i];
+        if (!raw) {
+          console.error("--cpus requires an argument");
+          process.exit(1);
+        }
+        const cpus = Number(raw);
+        if (!Number.isInteger(cpus) || cpus < 1) {
+          console.error("--cpus must be a positive integer");
+          process.exit(1);
+        }
+        args.cpus = cpus;
         break;
       }
       case "--listen": {

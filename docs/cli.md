@@ -42,6 +42,27 @@ CLI processes can discover and attach to them.
 Both `gondolin bash` and `gondolin exec` (VM mode) support the same set of
 options for configuring filesystem mounts and HTTP egress policy.
 
+### VM Options (Resource Configuration)
+
+- `--memory SIZE`
+  - Set the VM memory size using QEMU syntax (e.g. `2G`, `4096M`)
+  - Default: `1G`
+
+- `--cpus N`
+  - Set the number of virtual CPUs
+  - Must be a positive integer
+  - Default: `2`
+
+Examples:
+
+```bash
+# Run with 4GB of memory
+gondolin bash --memory 4G
+
+# Run with 4 CPUs and 8GB of memory
+gondolin exec --memory 8G --cpus 4 -- make -j4
+```
+
 ### VFS (Filesystem) Options
 
 - `--mount-hostfs HOST_DIR:GUEST_PATH[:ro]`
